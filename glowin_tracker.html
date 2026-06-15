@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Glowin">
+<title>Glowin – מעקב מכירות</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, Arial, sans-serif; background: #f5f0fa; color: #1a1a1a; direction: rtl; }
+
+.tab-bar { display: flex; background: #fff; border-bottom: 1px solid #e0d0f0; position: sticky; top: 0; z-index: 10; }
+.tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; cursor: pointer; color: #888; border: none; background: none; border-bottom: 2px solid transparent; }
+.tab.active { color: #6B4F8A; border-bottom: 2px solid #6B4F8A; font-weight: 600; }
+
+.section { background: #fff; margin: 12px; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(107,79,138,0.1); }
+.section-title { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+.stat-card { background: #faf5ff; border-radius: 10px; padding: 12px; border: 1px solid #e8d8f5; }
+.stat-card .slabel { font-size: 11px; color: #888; margin-bottom: 4px; }
+.stat-card .svalue { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+.stat-card .svalue.green { color: #2e7d32; }
+.stat-card .svalue.red { color: #c62828; }
+
+.product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.product-btn { background: #fff; border: 1px solid #e0d0f0; border-radius: 10px; padding: 12px 10px; cursor: pointer; text-align: right; width: 100%; }
+.product-btn:active { background: #f5eeff; transform: scale(0.97); }
+.product-btn .pname { font-size: 13px; font-weight: 600; color: #1a1a1a; display: block; margin-bottom: 4px; line-height: 1.3; }
+.product-btn .pprofit { font-size: 12px; color: #2e7d32; }
+
+.expense-btn { background: #fff8f0; border: 1px solid #e8c8a0; border-radius: 10px; padding: 12px 10px; cursor: pointer; text-align: center; width: 100%; }
+.expense-btn:active { background: #ffe8c0; transform: scale(0.97); }
+.expense-btn .ename { font-size: 13px; font-weight: 600; color: #8a5a00; display: block; }
+.expense-btn .esub { font-size: 11px; color: #8a5a00; opacity: 0.7; margin-top: 2px; }
+
+.order-list { max-height: 280px; overflow-y: auto; }
+.order-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0e8f8; font-size: 13px; }
+.order-item:last-child { border-bottom: none; }
+.order-item .oname { color: #1a1a1a; flex: 1; }
+.order-item .otime { color: #888; font-size: 11px; margin: 0 8px; }
+.order-item .oprofit { font-weight: 600; }
+.order-item .oprofit.green { color: #2e7d32; }
+.order-item .oprofit.red { color: #c62828; }
+.order-item .odel { background: none; border: none; cursor: pointer; color: #bbb; font-size: 18px; padding: 0 4px; }
+
+.settings-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.settings-row label { color: #555; min-width: 120px; flex-shrink: 0; font-size: 13px; }
+.settings-row input { width: 75px; padding: 6px 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; text-align: center; }
+
+.save-btn { background: #6B4F8A; color: #fff; border: none; border-radius: 10px; padding: 12px 20px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 8px; }
+.save-btn:active { background: #4a3060; }
+
+.reset-btn { background: none; border: 1px solid #e0d0f0; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: #888; }
+.reset-btn:active { background: #ffe0e0; color: #c62828; }
+
+.fb-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0e8f8; }
+.fb-row label { font-size: 13px; color: #555; flex: 1; }
+.fb-row input { width: 90px; padding: 6px 8px; font-size: 14px; border: 1px solid #ddd; border-radius: 8px; text-align: center; background: #fff; color: #1a1a1a; }
+
+.history-item { padding: 12px 0; border-bottom: 1px solid #f0e8f8; }
+.history-item:last-child { border-bottom: none; }
+.history-date { font-weight: 600; color: #1a1a1a; margin-bottom: 4px; font-size: 14px; }
+.history-details { color: #888; font-size: 12px; margin-bottom: 2px; }
+.history-profit { color: #2e7d32; font-weight: 700; font-size: 16px; }
+
+.empty { color: #aaa; font-size: 13px; text-align: center; padding: 24px 0; }
+
+.header { background: linear-gradient(135deg, #6B4F8A, #C3A8D1); color: #fff; padding: 16px; text-align: center; }
+.header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.05em; }
+.header .date { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+
+.msg { font-size: 12px; color: #2e7d32; margin-top: 8px; text-align: center; }
+
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 16px; padding: 24px; width: 80%; max-width: 300px; text-align: center; }
+.modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #1a1a1a; }
+.modal input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ddd; border-radius: 10px; text-align: center; margin-bottom: 10px; color: #1a1a1a; }
+.modal-btns { display: flex; gap: 10px; }
+.modal-btns button { flex: 1; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; border: none; }
+.modal-cancel { background: #f0f0f0; color: #555; }
+.modal-confirm { background: #6B4F8A; color: #fff; }
+
+.col-label { font-size: 11px; color: #aaa; text-align: center; width: 75px; }
+.col-headers { display: flex; gap: 8px; margin-bottom: 4px; padding-right: 128px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Glowin</h1>
+  <div class="date" id="header-date"></div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="showTab('today')">היום</button>
+  <button class="tab" onclick="showTab('history')">היסטוריה</button>
+  <button class="tab" onclick="showTab('settings')">הגדרות</button>
+</div>
+
+<div id="tab-today">
+  <div class="section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="slabel">הכנסה ברוטו</div>
+        <div class="svalue" id="stat-revenue">₪0</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">מכירות</div>
+        <div class="svalue" id="stat-count">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">עלויות כולל מע"מ</div>
+        <div class="svalue red" id="stat-costs">₪0</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">רווח נקי</div>
+        <div class="svalue green" id="stat-profit">₪0</div>
+      </div>
+    </div>
+    <div class="fb-row">
+      <label>פייסבוק היום (₪)</label>
+      <input type="number" id="fb-input" value="0" min="0" oninput="saveFB()" inputmode="decimal" />
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">הוסף מכירה</div>
+    <div class="product-grid" id="product-buttons"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">הוצאות משתנות</div>
+    <div class="product-grid">
+      <button class="expense-btn" onclick="openExpenseModal()">
+        <span class="ename">+ הוסף הוצאה</span>
+        <span class="esub">לחץ להזין סכום</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div class="section-title" style="margin-bottom:0">הזמנות והוצאות היום</div>
+      <button class="reset-btn" onclick="resetDay()">אפס יום</button>
+    </div>
+    <div class="order-list" id="order-list">
+      <div class="empty">אין הזמנות עדיין</div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-history" style="display:none;">
+  <div class="section">
+    <div class="section-title">היסטוריה לפי יום</div>
+    <div id="history-list"><div class="empty">אין היסטוריה</div></div>
+  </div>
+</div>
+
+<div id="tab-settings" style="display:none;">
+  <div class="section">
+    <div class="section-title">מחיר מכירה ועלות לכל מוצר (₪)</div>
+    <div class="col-headers">
+      <span class="col-label">מחיר</span>
+      <span class="col-label">עלות</span>
+    </div>
+    <div id="settings-form"></div>
+    <button class="save-btn" onclick="saveSettings()">שמור הגדרות</button>
+    <div class="msg" id="settings-msg"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="expense-modal">
+  <div class="modal">
+    <h3>הוצאה משתנה</h3>
+    <input type="text" id="expense-name-input" placeholder="שם ההוצאה (אופציונלי)" inputmode="text" />
+    <input type="number" id="expense-amount-input" placeholder="סכום ב-₪" inputmode="decimal" />
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeExpenseModal()">ביטול</button>
+      <button class="modal-confirm" onclick="confirmExpense()">הוסף</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const VAT = 0.18;
+
+const defaultProducts = [
+  { id: 'g1', name: 'ערכה אחת', price: 0, cost: 0 },
+  { id: 'g2', name: 'ערכה זוגית', price: 0, cost: 0 },
+  { id: 'g3', name: 'זוג בקבוקי שמן', price: 0, cost: 0 },
+  { id: 'g4', name: 'מסיר שחורים', price: 0, cost: 0 },
+  { id: 'g5', name: 'ערכת פילאטיס', price: 0, cost: 0 },
+  { id: 'g6', name: 'חגורת מחזור', price: 0, cost: 0 },
+  { id: 'g7', name: 'מכשיר קירוב יריכיים', price: 0, cost: 0 },
+  { id: 'g8', name: 'מכשיר אנטי אייג\'ינג', price: 0, cost: 0 },
+];
+
+function getProducts() {
+  try { const s = localStorage.getItem('glowin_products'); return s ? JSON.parse(s) : defaultProducts; }
+  catch(e) { return defaultProducts; }
+}
+
+function getToday() { return new Date().toISOString().split('T')[0]; }
+
+function getTodayData() {
+  try { const s = localStorage.getItem('glowin_day_' + getToday()); return s ? JSON.parse(s) : { orders: [], expenses: [], fb: 0 }; }
+  catch(e) { return { orders: [], expenses: [], fb: 0 }; }
+}
+
+function saveTodayData(data) { localStorage.setItem('glowin_day_' + getToday(), JSON.stringify(data)); }
+
+function calcNetProfit(price, cost) { return price - (price / (1 + VAT) * VAT) - cost; }
+function fmt(n) { return '₪' + Math.round(n).toLocaleString('he-IL'); }
+
+function renderHeaderDate() {
+  const now = new Date();
+  document.getElementById('header-date').textContent = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function renderProducts() {
+  const products = getProducts();
+  document.getElementById('product-buttons').innerHTML = products.map(p => {
+    const profit = calcNetProfit(p.price, p.cost);
+    return `<button class="product-btn" onclick="addOrder('${p.id}')">
+      <span class="pname">${p.name}</span>
+      <span class="pprofit">רווח: ${fmt(profit)}</span>
+    </button>`;
+  }).join('');
+}
+
+function addOrder(productId) {
+  const products = getProducts();
+  const p = products.find(x => x.id === productId);
+  if (!p) return;
+  const data = getTodayData();
+  if (!data.expenses) data.expenses = [];
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  data.orders.push({ id: Date.now(), type: 'order', productId, name: p.name, price: p.price, cost: p.cost, time });
+  saveTodayData(data);
+  renderToday();
+}
+
+function openExpenseModal() {
+  document.getElementById('expense-amount-input').value = '';
+  document.getElementById('expense-name-input').value = '';
+  document.getElementById('expense-modal').classList.add('open');
+  setTimeout(() => document.getElementById('expense-name-input').focus(), 100);
+}
+
+function closeExpenseModal() { document.getElementById('expense-modal').classList.remove('open'); }
+
+function confirmExpense() {
+  const amount = parseFloat(document.getElementById('expense-amount-input').value);
+  const name = document.getElementById('expense-name-input').value.trim() || 'הוצאה משתנה';
+  if (!amount || amount <= 0) { alert('נא להזין סכום'); return; }
+  const data = getTodayData();
+  if (!data.expenses) data.expenses = [];
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  data.expenses.push({ id: Date.now(), type: 'expense', name, amount, time });
+  saveTodayData(data);
+  closeExpenseModal();
+  renderToday();
+}
+
+function deleteItem(id, type) {
+  const data = getTodayData();
+  if (type === 'order') data.orders = data.orders.filter(o => o.id !== id);
+  else data.expenses = (data.expenses || []).filter(e => e.id !== id);
+  saveTodayData(data);
+  renderToday();
+}
+
+function saveFB() {
+  const data = getTodayData();
+  data.fb = parseFloat(document.getElementById('fb-input').value) || 0;
+  saveTodayData(data);
+  renderStats(data);
+}
+
+function renderStats(data) {
+  const revenue = data.orders.reduce((s, o) => s + o.price, 0);
+  const vat = data.orders.reduce((s, o) => s + o.price / (1 + VAT) * VAT, 0);
+  const costs = data.orders.reduce((s, o) => s + o.cost, 0);
+  const expenses = (data.expenses || []).reduce((s, e) => s + e.amount, 0);
+  const fb = data.fb || 0;
+  const totalCosts = vat + costs + fb + expenses;
+  const profit = revenue - totalCosts;
+  document.getElementById('stat-revenue').textContent = fmt(revenue);
+  document.getElementById('stat-count').textContent = data.orders.length;
+  document.getElementById('stat-costs').textContent = fmt(totalCosts);
+  document.getElementById('stat-profit').textContent = fmt(profit);
+}
+
+function renderOrderList(data) {
+  const list = document.getElementById('order-list');
+  const allItems = [
+    ...data.orders.map(o => ({ ...o, _type: 'order' })),
+    ...(data.expenses || []).map(e => ({ ...e, _type: 'expense' }))
+  ].sort((a, b) => b.id - a.id);
+
+  if (!allItems.length) { list.innerHTML = '<div class="empty">אין הזמנות עדיין</div>'; return; }
+
+  list.innerHTML = allItems.map(item => {
+    if (item._type === 'order') {
+      const profit = calcNetProfit(item.price, item.cost);
+      return `<div class="order-item">
+        <span class="oname">${item.name}</span>
+        <span class="otime">${item.time}</span>
+        <span class="oprofit green">${fmt(profit)}</span>
+        <button class="odel" onclick="deleteItem(${item.id}, 'order')">×</button>
+      </div>`;
+    } else {
+      return `<div class="order-item">
+        <span class="oname" style="color:#8a5a00;">↓ ${item.name}</span>
+        <span class="otime">${item.time}</span>
+        <span class="oprofit red">-${fmt(item.amount)}</span>
+        <button class="odel" onclick="deleteItem(${item.id}, 'expense')">×</button>
+      </div>`;
+    }
+  }).join('');
+}
+
+function renderToday() {
+  const data = getTodayData();
+  if (!data.expenses) data.expenses = [];
+  document.getElementById('fb-input').value = data.fb || 0;
+  renderStats(data);
+  renderOrderList(data);
+}
+
+function renderHistory() {
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('glowin_day_'));
+  const history = keys.map(k => ({ date: k.replace('glowin_day_', ''), data: JSON.parse(localStorage.getItem(k)) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const list = document.getElementById('history-list');
+  if (!history.length) { list.innerHTML = '<div class="empty">אין היסטוריה</div>'; return; }
+  list.innerHTML = history.map(({ date, data }) => {
+    const revenue = data.orders.reduce((s, o) => s + o.price, 0);
+    const vat = data.orders.reduce((s, o) => s + o.price / (1 + VAT) * VAT, 0);
+    const costs = data.orders.reduce((s, o) => s + o.cost, 0);
+    const expenses = (data.expenses || []).reduce((s, e) => s + e.amount, 0);
+    const fb = data.fb || 0;
+    const profit = revenue - vat - costs - fb - expenses;
+    const d = new Date(date + 'T12:00:00');
+    const dateStr = d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+    const expDetail = expenses > 0 ? ` · הוצאות ${fmt(expenses)}` : '';
+    return `<div class="history-item">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="history-date">${dateStr}</div>
+        <div class="history-profit">${fmt(profit)}</div>
+      </div>
+      <div class="history-details">${data.orders.length} הזמנות · הכנסה ${fmt(revenue)} · פייסבוק ${fmt(fb)}${expDetail}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSettings() {
+  const products = getProducts();
+  document.getElementById('settings-form').innerHTML = products.map(p => `
+    <div class="settings-row">
+      <label>${p.name}</label>
+      <input type="number" id="price_${p.id}" value="${p.price}" placeholder="מחיר" inputmode="decimal" />
+      <input type="number" id="cost_${p.id}" value="${p.cost}" placeholder="עלות" inputmode="decimal" />
+    </div>
+  `).join('');
+}
+
+function saveSettings() {
+  const products = getProducts();
+  products.forEach(p => {
+    p.price = parseFloat(document.getElementById('price_' + p.id)?.value) || 0;
+    p.cost = parseFloat(document.getElementById('cost_' + p.id)?.value) || 0;
+  });
+  localStorage.setItem('glowin_products', JSON.stringify(products));
+  const msg = document.getElementById('settings-msg');
+  msg.textContent = '✓ נשמר בהצלחה!';
+  setTimeout(() => { msg.textContent = ''; }, 2000);
+  renderProducts();
+}
+
+function resetDay() {
+  if (!confirm('לאפס את כל נתוני היום?')) return;
+  localStorage.removeItem('glowin_day_' + getToday());
+  renderToday();
+}
+
+function showTab(tab) {
+  document.getElementById('tab-today').style.display = tab === 'today' ? '' : 'none';
+  document.getElementById('tab-history').style.display = tab === 'history' ? '' : 'none';
+  document.getElementById('tab-settings').style.display = tab === 'settings' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['today','history','settings'][i] === tab);
+  });
+  if (tab === 'history') renderHistory();
+  if (tab === 'settings') renderSettings();
+}
+
+renderHeaderDate();
+renderProducts();
+renderToday();
+</script>
+</body>
+</html>
